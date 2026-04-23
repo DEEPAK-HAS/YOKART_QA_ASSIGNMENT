@@ -1,4 +1,4 @@
-name: Playwright Tests
+name: Playwright Tests (CI)
 
 on:
   push:
@@ -8,99 +8,53 @@ on:
 
 jobs:
   test:
-    timeout-minutes: 60
     runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-    
+    timeout-minutes: 30
+
+    env:
+      LOGIN_URL: ${{ secrets.LOGIN_URL }}
+      VALID_USERNAME: ${{ secrets.VALID_USERNAME }}
+      VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
+      INVALID_PASSWORD: ${{ secrets.INVALID_PASSWORD }}
+
     steps:
-      # ============================================
-      # 1. Checkout repository code
-      # ============================================
-      - name: Checkout code
+      # 1. Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # ============================================
-      # 2. Setup Node.js environment
-      # ============================================
-      - name: Setup Node.js ${{ matrix.node-version }}
+      # 2. Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 20
           cache: 'npm'
 
-      # ============================================
-      # 3. Install dependencies
-      # ============================================
+      # 3. Install dependencies (requires package-lock.json)
       - name: Install dependencies
         run: npm ci
 
-      # ============================================
-      # 4. Install Playwright browsers
-      # ============================================
-      - name: Install Playwright browsers
+      # 4. Install Playwright browsers + dependencies
+      - name: Install Playwright Browsers
         run: npx playwright install --with-deps
 
-      # ============================================
-      # 5. Run Playwright tests
-      # ============================================
+      # 5. Run tests (headless by default)
       - name: Run Playwright tests
-        run: npm test
-        env:
-          CI: true
-          HEADLESS: true
+        run: npx playwright test --reporter=html,junit
 
-      # ============================================
-      # 6. Upload test results and reports
-      # ============================================
-      - name: Upload HTML report
-        uses: actions/upload-artifact@v4
+      # 6. Upload HTML report
+      - name: Upload Playwright HTML Report
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-node-${{ matrix.node-version }}
+          name: playwright-report
           path: playwright-report/
-          retention-days: 30
-          if-no-files-found: ignore
+          retention-days: 7
 
-      # ============================================
-      # 7. Upload test results for viewing
-      # ============================================
-      - name: Upload test results
+      # 7. Upload raw test results (for debugging)
+      - name: Upload Test Results
+        if: always()
         uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: test-results-node-${{ matrix.node-version }}
+          name: test-results
           path: test-results/
-          retention-days: 30
-          if-no-files-found: ignore
-
-      # ============================================
-      # 8. Publish test results as check
-      # ============================================
-      - name: Publish Test Results
-        uses: EnricoMi/publish-unit-test-result-action@v2
-        if: always()
-        with:
-          files: |
-            test-results/**/*.xml
-          check_name: Test Results (Node ${{ matrix.node-version }})
-          comment_mode: off
-        continue-on-error: true
-
-      # ============================================
-      # 9. Generate summary for GitHub Actions
-      # ============================================
-      - name: Add test summary
-        if: always()
-        run: |
-          echo "## Playwright Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Node Version**: ${{ matrix.node-version }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Browsers Tested**: Chromium, Firefox, WebKit" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Test Location**: \`tests/\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "📊 **Reports**:" >> $GITHUB_STEP_SUMMARY
-          echo "- HTML Report: Download artifacts" >> $GITHUB_STEP_SUMMARY
-          echo "- Test Results: Check artifacts" >> $GITHUB_STEP_SUMMARY
+          retention-days: 7
