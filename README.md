@@ -309,7 +309,7 @@ For issues or questions:
 2. Review test logs: `npm test` output
 3. Inspect page: `npm run codegen`
 4. View detailed report: `playwright-report/index.html`
-
+5. Loom video- https://www.loom.com/share/d27291a9082c4b23ab649a01cbcd4d58
 ---
 
 **Happy Testing! 🚀**
