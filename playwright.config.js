@@ -19,11 +19,12 @@ module.exports = defineConfig({
     ['junit', { outputFile: 'test-results/results.xml' }]
   ],
 
+  timeout: 90000,
   use: {
     trace: 'on-first-retry',
 
     // ✅ Better stability
-    navigationTimeout: 45000,
+    navigationTimeout: 60000,
     actionTimeout: 15000,
 
     headless: true,

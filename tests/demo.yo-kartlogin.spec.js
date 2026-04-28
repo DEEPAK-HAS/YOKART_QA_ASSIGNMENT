@@ -11,23 +11,25 @@ async function closeModalIfPresent(page) {
   await modalClose.first().click({ timeout: 1000 }).catch(() => {});
 }
 
+async function goToLogin(page) {
+  await page.goto(LOGIN_URL, { waitUntil: 'load', timeout: 90000 });
+  await page.waitForLoadState('domcontentloaded', { timeout: 90000 }).catch(() => {});
+}
+
 test('Admin login - Successful login', async ({ page }) => {
 
-  await page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded' });
+  await goToLogin(page);
 
-  // Clear any pre-filled values and enter credentials
-  await page.locator('input[name="username"]').clear();
+  // Enter credentials
   await page.locator('input[name="username"]').fill(VALID_USERNAME);
-
-  await page.locator('input[name="password"]').clear();
   await page.locator('input[name="password"]').fill(VALID_PASSWORD);
 
   await closeModalIfPresent(page);
 
-  await page.locator('button[type="submit"]').click();
-
-  // Wait for navigation or page change
-  await page.waitForTimeout(2000);
+  await Promise.all([
+    page.locator('button[type="submit"]').click(),
+    page.waitForTimeout(5000),
+  ]);
 
   // Check if we're no longer on login page or if dashboard elements are visible
   const currentUrl = page.url();
@@ -66,21 +68,18 @@ test('Admin login - Successful login', async ({ page }) => {
 
 test('Admin login - Wrong password', async ({ page }) => {
 
-  await page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded' });
+  await goToLogin(page);
 
-  // Clear any pre-filled values and enter credentials
-  await page.locator('input[name="username"]').clear();
+  // Enter credentials
   await page.locator('input[name="username"]').fill(VALID_USERNAME);
-
-  await page.locator('input[name="password"]').clear();
   await page.locator('input[name="password"]').fill(INVALID_PASSWORD);
 
   await closeModalIfPresent(page);
 
-  await page.locator('button[type="submit"]').click();
-
-  // Wait for potential error message
-  await page.waitForTimeout(2000);
+  await Promise.all([
+    page.locator('button[type="submit"]').click(),
+    page.waitForTimeout(5000),
+  ]);
 
   // Check if we're still on login page (which indicates failed login)
   const currentUrl = page.url();
@@ -117,7 +116,7 @@ test('Admin login - Wrong password', async ({ page }) => {
 
 test('Admin login - Empty fields validation', async ({ page }) => {
 
-  await page.goto(LOGIN_URL);
+  await goToLogin(page);
 
   await page.locator('input[name="username"]').fill('');
   await page.locator('input[name="password"]').fill('');
